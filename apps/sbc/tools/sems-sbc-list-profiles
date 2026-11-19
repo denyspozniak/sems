@@ -1,7 +1,20 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
+import os
+import sys
+from xmlrpc.client import ServerProxy, Error
 
-from xmlrpc.client import *
-s = ServerProxy('http://localhost:8090')
-print("Active calls: %d" % s.calls())
-print(s.di('sbc','listProfiles'))
+args = sys.argv[1:]
+url = os.environ.get('SEMS_XMLRPC_URL', 'http://localhost:8090')
+if len(args) > 1 and args[0] == '--url':
+	url, args = args[1], args[2:]
+
+try:
+	s = ServerProxy(url)
+	print("Active calls: %d" % s.calls())
+	res = s.di('sbc', 'listProfiles')
+except (OSError, Error) as e:
+	print("Error: %s: %s" % (url, e), file=sys.stderr)
+	sys.exit(2)
+
+print(res)

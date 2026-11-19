@@ -107,8 +107,11 @@ The SBC profiles may be reloaded while the server is running. A set of
                                                 sems_list_active_calls.py to
                                                 get the ltag)
 
-The xmlrpc2di module must be loaded and the XMLRPC control server bound
-to port 8090 for the scripts to work.
+The xmlrpc2di module must be loaded for the scripts to work. They connect
+to http://localhost:8090 unless the URL is given with --url <url> as the
+first argument or in the SEMS_XMLRPC_URL environment variable. They exit
+with 0 on success, 1 on wrong usage and 2 if SEMS can't be reached or
+reports an error.
 
 For tracking file revisions and changes, the MD5 hash sum is printed on
 profile load and reload, and returned as information by the scripts and
