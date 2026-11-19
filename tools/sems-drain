@@ -1,0 +1,59 @@
+#!/usr/bin/python3
+"""Drain a running SEMS before a restart: turn on shutdown mode, so new
+calls are refused, and wait until the active calls are gone.
+
+Exit status: 0 drained, 1 timeout with calls left, 2 error.
+Shutdown mode stays on after a timeout or Ctrl-C; use --cancel to undo it.
+"""
+
+import argparse
+import os
+import socket
+import sys
+import time
+from xmlrpc.client import ServerProxy, Error
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Turn on SEMS shutdown mode and wait for active calls to end.")
+    parser.add_argument("--url", default=os.environ.get("SEMS_XMLRPC_URL", "http://localhost:8090"),
+                        help="xmlrpc2di URL (default: $SEMS_XMLRPC_URL or %(default)s)")
+    parser.add_argument("--timeout", type=int, default=0,
+                        help="seconds to wait, 0 = no limit (default: 0)")
+    parser.add_argument("--cancel", action="store_true",
+                        help="turn shutdown mode off again and exit")
+    opts = parser.parse_args()
+
+    socket.setdefaulttimeout(5)
+    s = ServerProxy(opts.url)
+    try:
+        if opts.cancel:
+            s.set_shutdownmode(False)
+            print("shutdown mode off, %d active calls" % s.calls())
+            return 0
+
+        s.set_shutdownmode(True)
+        deadline = time.monotonic() + opts.timeout if opts.timeout > 0 else None
+        last = None
+        while True:
+            calls = s.calls()
+            if calls != last:
+                print("shutdown mode on, %d active calls" % calls, flush=True)
+                last = calls
+            if calls == 0:
+                return 0
+            if deadline is not None and time.monotonic() >= deadline:
+                print("timeout: %d calls still active" % calls, file=sys.stderr)
+                return 1
+            time.sleep(1)
+    except (OSError, Error) as e:
+        print("Error: %s: %s" % (opts.url, e), file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("interrupted, shutdown mode stays on", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

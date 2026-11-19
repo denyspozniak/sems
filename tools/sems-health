@@ -1,0 +1,39 @@
+#!/usr/bin/python3
+"""Health check for a running SEMS, for systemd, keepalived, k8s probes.
+
+Exit status: 0 up, 1 up but in shutdown mode (draining), 2 down.
+"""
+
+import argparse
+import os
+import socket
+import sys
+from xmlrpc.client import ServerProxy, Error
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Check that SEMS answers over XML-RPC.")
+    parser.add_argument("--url", default=os.environ.get("SEMS_XMLRPC_URL", "http://localhost:8090"),
+                        help="xmlrpc2di URL (default: $SEMS_XMLRPC_URL or %(default)s)")
+    parser.add_argument("--timeout", type=float, default=5,
+                        help="seconds to wait for an answer (default: %(default)s)")
+    opts = parser.parse_args()
+
+    socket.setdefaulttimeout(opts.timeout)
+    s = ServerProxy(opts.url)
+    try:
+        calls = s.calls()
+        draining = s.get_shutdownmode()
+    except (OSError, Error) as e:
+        print("DOWN: %s: %s" % (opts.url, e))
+        return 2
+
+    if draining:
+        print("DRAINING: %d active calls" % calls)
+        return 1
+    print("OK: %d active calls" % calls)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -10,6 +10,7 @@ install(TARGETS sems-logfile-callextract
 install(
   PROGRAMS sems-rtp-mux-get-max-frame-age-ms sems-rtp-mux-get-mtu-threshold
            sems-rtp-mux-set-max-frame-age-ms sems-rtp-mux-set-mtu-threshold
+           sems-drain sems-health
   DESTINATION ${SEMS_EXEC_PREFIX}/sbin)
 
 include(${CMAKE_SOURCE_DIR}/cmake/config.rules.txt)

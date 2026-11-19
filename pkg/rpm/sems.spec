@@ -432,7 +432,9 @@ getent passwd %{name} >/dev/null || \
 %{_sbindir}/%{name}_list_active_calls.py
 %{_sbindir}/%{name}_list_calls.py
 %{_sbindir}/%{name}_list_finished_calls.py
+%{_sbindir}/%{name}-drain
 %{_sbindir}/%{name}-get-callproperties
+%{_sbindir}/%{name}-health
 %{_sbindir}/%{name}-list-active-calls
 %{_sbindir}/%{name}-list-calls
 %{_sbindir}/%{name}-list-finished-calls
